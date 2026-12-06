@@ -24,4 +24,10 @@ jobs:
           git fetch -q --depth 1 origin "${{ github.ref }}"
           git checkout -q FETCH_HEAD
       - name: Test with Docker
-        run: docker build --build-arg VERSION=${{ github.ref_name }} -t sound-core .
+        run: |
+          # On failure, surface the error lines as annotations (visible without log access).
+          if ! docker build --progress=plain --build-arg VERSION=${{ github.ref_name }} -t sound-core . > build.log 2>&1; then
+            grep -E 'error|warning:|panicked|FAILED|Diff in|failed' build.log | tail -40 | sed 's/^/::error::/'
+            tail -60 build.log
+            exit 1
+          fi

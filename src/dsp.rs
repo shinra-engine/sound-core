@@ -396,7 +396,7 @@ pub enum StereoMode {
 }
 
 pub fn matrix(pcm: &mut [i16], mode: StereoMode) {
-    for fr in pcm.chunks_exact_mut(2) {
+    for fr in pcm.as_chunks_mut::<2>().0 {
         let (l, r) = (fr[0] as i32, fr[1] as i32);
         match mode {
             StereoMode::CenterCancel => {
