@@ -4,7 +4,7 @@ name: Build and Release
 # Consumers download https://github.com/shinra-engine/sound-core/releases/latest/download/sound-core.wasm
 on:
   workflow_run:
-    workflows: ['Test']
+    workflows: ["Test"]
     types:
       - completed
 
@@ -20,11 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_branch }}
-          persist-credentials: false
+      - name: Checkout (SHA-256 repository; actions/checkout cannot fetch it)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin "refs/tags/${{ github.event.workflow_run.head_branch }}"
+          git checkout -q FETCH_HEAD
 
       - name: Build sound-core.wasm with Docker
         run: |
