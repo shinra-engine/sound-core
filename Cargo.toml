@@ -1,0 +1,16 @@
+[package]
+name = "sound-core"
+version = "0.1.0"
+edition = "2024"
+description = "Audio analysis and playback DSP for transcription (piano-roll spectrum, F0, chords, tempo, note extraction, time-stretch, pitch-shift, EQ), built as WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

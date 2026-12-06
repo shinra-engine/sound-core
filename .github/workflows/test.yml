@@ -1,0 +1,24 @@
+name: Test
+
+# Pushing a v* tag runs the tests. When they pass, "Build and Release" publishes sound-core.wasm.
+on:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: fmt, clippy, test, wasm build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test with Docker
+        run: docker build --build-arg VERSION=${{ github.ref_name }} -t sound-core .

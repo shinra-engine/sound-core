@@ -1,0 +1,46 @@
+name: Build and Release
+
+# After "Test" passes on a v* tag: build sound-core.wasm in Docker and attach it to that tag's release.
+# Consumers download https://github.com/shinra-engine/sound-core/releases/latest/download/sound-core.wasm
+on:
+  workflow_run:
+    workflows: ['Test']
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      startsWith(github.event.workflow_run.head_branch, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          persist-credentials: false
+
+      - name: Build sound-core.wasm with Docker
+        run: |
+          docker build --build-arg VERSION=${{ github.event.workflow_run.head_branch }} -t sound-core .
+          docker create --name sound-core sound-core
+          docker cp sound-core:/out ./out
+          docker rm sound-core
+          test -s out/sound-core.wasm
+          cat out/version.txt
+
+      - name: Create GitHub Release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ github.event.workflow_run.head_branch }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          generateReleaseNotes: true
+          artifacts: out/sound-core.wasm
+          allowUpdates: true
+          makeLatest: true
